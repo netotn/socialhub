@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minhas Redes</title>
+<style>
+  :root{
+    --bg:#0d0f12;
+    --bg-soft:#15181d;
+    --card:#1b1f26;
+    --line: rgba(255,255,255,0.07);
+    --text:#f2f1ec;
+    --muted:#9aa0aa;
+    --accent:#d6f24c;
+    --accent-dim:#3a3f1c;
+    --radius:18px;
+    --font-display: 'Space Grotesk', 'Segoe UI', sans-serif;
+    --font-body: 'Inter', 'Segoe UI', sans-serif;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  body{
+    min-height:100vh;
+    background-color: var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:48px 18px 80px;
+    transition: background-color 0.3s ease;
+    position:relative;
+  }
+  .bg-image-layer{
+    position:fixed; inset:0;
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    z-index:-3;
+    display:none;
+  }
+  .bg-image-layer.show{ display:block; }
+  .bg-image-layer.show::after{
+    content:"";
+    position:absolute; inset:0;
+    background:rgba(13,15,18,0.45);
+  }
+  .bg-decor{
+    position:fixed; inset:0;
+    z-index:-2;
+    background:
+      radial-gradient(circle at 20% -10%, rgba(214,242,76,0.10), transparent 40%),
+      radial-gradient(circle at 90% 10%, rgba(120,140,255,0.08), transparent 45%);
+    pointer-events:none;
+  }
+
+  /* ---------- Profile header ---------- */
+  .profile{
+    width:100%;
+    max-width:520px;
+    text-align:center;
+    margin-bottom:36px;
+  }
+  .avatar{
+    width:96px; height:96px;
+    border-radius:50%;
+    background:linear-gradient(135deg, var(--accent), #8a98ff);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display);
+    font-size:34px; font-weight:700; color:#10130c;
+    margin:0 auto 18px;
+    box-shadow: 0 0 0 4px var(--bg-soft), 0 0 40px rgba(214,242,76,0.12);
+    position:relative;
+    overflow:hidden;
+    user-select:none;
+  }
+  .avatar img{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    object-fit:cover;
+    display:none;
+  }
+  .avatar img.show{ display:block; }
+  .avatar span.hide{ display:none; }
+  .profile h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:28px;
+    letter-spacing:-0.02em;
+    margin-bottom:6px;
+  }
+  .profile p{
+    color:var(--muted);
+    font-size:15px;
+    line-height:1.5;
+  }
+
+  /* ---------- Links list ---------- */
+  .links{
+    width:100%;
+    max-width:520px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .link-card{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px 20px;
+    text-decoration:none;
+    color:var(--text);
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    position:relative;
+    overflow:hidden;
+  }
+  .link-card:hover{
+    transform: translateY(-2px);
+    border-color: rgba(214,242,76,0.35);
+    background:#20242c;
+  }
+  .link-card .icon{
+    width:44px; height:44px;
+    border-radius:12px;
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--bg-soft);
+    overflow:hidden;
+    font-size:20px;
+  }
+  .link-card .icon img{
+    width:100%; height:100%; object-fit:cover;
+  }
+  .link-card .info{
+    flex:1;
+    min-width:0;
+  }
+  .link-card .info .name{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:16px;
+    margin-bottom:2px;
+  }
+  .link-card .info .desc{
+    color:var(--muted);
+    font-size:13px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .link-card .arrow{
+    color:var(--muted);
+    font-size:18px;
+    transition: transform .15s ease, color .15s ease;
+  }
+  .link-card:hover .arrow{
+    transform: translateX(3px);
+    color:var(--accent);
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:40px 20px;
+    border:1px dashed var(--line);
+    border-radius:var(--radius);
+    color:var(--muted);
+    font-size:14px;
+  }
+
+  .loading-state{
+    text-align:center;
+    padding:40px 20px;
+    color:var(--muted);
+    font-size:14px;
+  }
+
+  /* ---------- Admin panel ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.55);
+    backdrop-filter: blur(4px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    padding:20px;
+  }
+  .overlay.active{ display:flex; }
+
+  .panel{
+    width:100%;
+    max-width:520px;
+    max-height:90vh;
+    overflow-y:auto;
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:28px;
+  }
+  .panel h2{
+    font-family:var(--font-display);
+    font-size:22px;
+    margin-bottom:4px;
+  }
+  .panel .sub{
+    color:var(--muted);
+    font-size:13px;
+    margin-bottom:20px;
+  }
+  .panel-close{
+    position:absolute;
+    top:14px; right:14px;
+    background:none; border:none;
+    color:var(--muted);
+    font-size:22px;
+    cursor:pointer;
+    line-height:1;
+  }
+  .panel-close:hover{ color:var(--text); }
+  .panel-inner{ position:relative; }
+
+  /* login */
+  .login-form{
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:6px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+  }
+  .field input{
+    width:100%;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:11px 14px;
+    color:var(--text);
+    font-size:14px;
+    font-family:var(--font-body);
+  }
+  .field input:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+  }
+  .btn{
+    border:none;
+    border-radius:10px;
+    padding:12px 18px;
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    transition: opacity .15s ease, transform .1s ease;
+  }
+  .btn:active{ transform: scale(.98); }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn-primary{
+    background:var(--accent);
+    color:#10130c;
+  }
+  .btn-primary:hover{ opacity:.9; }
+  .btn-secondary{
+    background:var(--card);
+    color:var(--text);
+    border:1px solid var(--line);
+  }
+  .btn-secondary:hover{ background:#262b33; }
+  .btn-danger{
+    background:transparent;
+    color:#ff8080;
+    border:1px solid rgba(255,128,128,0.3);
+  }
+  .btn-danger:hover{ background:rgba(255,128,128,0.08); }
+
+  .error-msg{
+    color:#ff8080;
+    font-size:13px;
+    display:none;
+  }
+  .error-msg.show{ display:block; }
+
+  .success-msg{
+    color:#9be37b;
+    font-size:13px;
+    display:none;
+  }
+  .success-msg.show{ display:block; }
+
+  /* admin dashboard */
+  .admin-list{
+    display:flex; flex-direction:column; gap:10px;
+    margin-bottom:22px;
+  }
+  .admin-item{
+    display:flex; align-items:center; gap:12px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px 12px;
+  }
+  .admin-item .icon{
+    width:36px; height:36px; border-radius:9px;
+    background:var(--bg-soft);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden; flex-shrink:0; font-size:16px;
+  }
+  .admin-item .icon img{ width:100%; height:100%; object-fit:cover; }
+  .admin-item .meta{ flex:1; min-width:0; }
+  .admin-item .meta .name{ font-size:14px; font-weight:600; }
+  .admin-item .meta .url{
+    font-size:12px; color:var(--muted);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .admin-item .actions{ display:flex; gap:6px; }
+  .icon-btn{
+    background:none; border:1px solid var(--line);
+    color:var(--muted);
+    width:32px; height:32px; border-radius:8px;
+    cursor:pointer; font-size:14px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn:hover{ color:var(--text); border-color: var(--accent); }
+
+  .divider{
+    border-top:1px solid var(--line);
+    margin:20px 0;
+  }
+
+  .form-grid{
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .logo-preview{
+    width:48px; height:48px; border-radius:12px;
+    background:var(--card);
+    border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden; font-size:20px; flex-shrink:0;
+  }
+  .logo-preview img{ width:100%; height:100%; object-fit:cover; }
+  .logo-row{ display:flex; gap:12px; align-items:center; }
+  .logo-row .field{ flex:1; }
+  .hint{ font-size:12px; color:var(--muted); margin-top:4px; }
+
+  .panel-actions{
+    display:flex; gap:10px; margin-top:8px;
+  }
+  .panel-actions .btn{ flex:1; }
+
+  .top-actions{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;
+    gap:10px;
+  }
+  .save-status{
+    font-size:12px; color:var(--muted);
+  }
+
+  /* color presets */
+  .color-presets{
+    display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; align-items:center;
+  }
+  .color-swatch{
+    width:30px; height:30px; border-radius:50%;
+    border:2px solid var(--line);
+    cursor:pointer;
+    transition: transform .1s ease, border-color .1s ease;
+  }
+  .color-swatch:hover{ transform: scale(1.1); }
+  .color-swatch.active{ border-color: var(--accent); }
+
+  .avatar-preview-row{ display:flex; gap:12px; align-items:center; }
+  .avatar-preview-row .avatar-mini{
+    width:48px; height:48px; border-radius:50%;
+    background:linear-gradient(135deg, var(--accent), #8a98ff);
+    overflow:hidden; flex-shrink:0; position:relative;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:700; color:#10130c;
+  }
+  .avatar-preview-row .avatar-mini img{
+    position:absolute; inset:0;
+    width:100%; height:100%; object-fit:cover; display:none;
+  }
+  .avatar-preview-row .avatar-mini img.show{ display:block; }
+  .avatar-preview-row .avatar-mini span.hide{ display:none; }
+  .avatar-preview-row .field{ flex:1; }
+
+  @media (max-width:480px){
+    .panel{ padding:22px; }
+    .avatar{ width:80px; height:80px; font-size:28px; }
+  }
+</style>
+</head>
+<body>
+  <div class="bg-image-layer" id="bgImageLayer"></div>
+  <div class="bg-decor"></div>
+
+  <!-- ===== Profile + links (página pública) ===== -->
+  <div class="profile">
+    <div class="avatar" id="avatarBox">
+      <span id="avatarInitial">M</span>
+      <img id="avatarImg" alt="Foto de perfil">
+    </div>
+    <h1 id="profileName">Meu Perfil</h1>
+    <p id="profileBio">Clique nos botões abaixo para acessar minhas redes sociais.</p>
+  </div>
+
+  <div class="links" id="linksList">
+    <div class="loading-state">Carregando...</div>
+  </div>
+
+  <!-- ===== Overlay / painel admin ===== -->
+  <div class="overlay" id="overlay">
+    <div class="panel">
+      <div class="panel-inner">
+        <button class="panel-close" id="closeOverlay">✕</button>
+
+        <!-- LOGIN -->
+        <div id="loginView">
+          <h2>Entrar como administrador</h2>
+          <p class="sub">Digite a senha para gerenciar suas redes sociais.</p>
+          <div class="login-form">
+            <div class="field">
+              <label>Senha</label>
+              <input type="password" id="passwordInput" placeholder="••••••••">
+            </div>
+            <p class="error-msg" id="loginError">Senha incorreta. Tente novamente.</p>
+            <button class="btn btn-primary" id="loginBtn">Entrar</button>
+          </div>
+          <p class="hint" style="margin-top:14px;">Acesso restrito ao administrador.</p>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="dashboardView" style="display:none;">
+          <h2>Gerenciar redes sociais</h2>
+          <p class="sub">Adicione, edite ou remova suas redes. As alterações ficam visíveis para todos os visitantes.</p>
+
+          <div class="top-actions">
+            <span class="save-status" id="saveStatus"></span>
+            <button class="btn btn-secondary" id="logoutBtn" style="font-size:12px; padding:8px 14px;">Sair</button>
+          </div>
+
+          <div class="admin-list" id="adminList"></div>
+
+          <div class="divider"></div>
+
+          <h2 style="font-size:16px;" id="formTitle">Adicionar rede social</h2>
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="field">
+              <label>Nome da rede (ex: Instagram, YouTube, WhatsApp)</label>
+              <input type="text" id="inputName" placeholder="Instagram">
+            </div>
+            <div class="field">
+              <label>Link / URL</label>
+              <input type="text" id="inputUrl" placeholder="https://instagram.com/seuperfil">
+            </div>
+            <div class="field">
+              <label>Descrição curta (opcional)</label>
+              <input type="text" id="inputDesc" placeholder="@seuperfil">
+            </div>
+            <div class="logo-row">
+              <div class="logo-preview" id="logoPreview">🔗</div>
+              <div class="field" style="margin:0;">
+                <label>Logo / imagem da rede</label>
+                <input type="file" id="inputLogo" accept="image/*">
+                <p class="hint">PNG, JPG ou SVG.</p>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <button class="btn btn-secondary" id="cancelEditBtn" style="display:none;">Cancelar</button>
+              <button class="btn btn-primary" id="saveLinkBtn">Adicionar</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <h2 style="font-size:16px;">Editar perfil</h2>
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="field">
+              <label>Nome / título da página</label>
+              <input type="text" id="profileNameInput" placeholder="Meu Perfil">
+            </div>
+            <div class="field">
+              <label>Frase de apresentação</label>
+              <input type="text" id="profileBioInput" placeholder="Bem-vindo às minhas redes!">
+            </div>
+
+            <div class="avatar-preview-row">
+              <div class="avatar-mini" id="avatarMiniPreview">
+                <span id="avatarMiniInitial">M</span>
+                <img id="avatarMiniImg" alt="">
+              </div>
+              <div class="field">
+                <label>Foto de perfil</label>
+                <input type="file" id="inputAvatar" accept="image/*">
+                <p class="hint">Deixe em branco para usar a inicial do nome.</p>
+              </div>
+            </div>
+            <button class="btn btn-secondary" id="removeAvatarBtn" style="font-size:12px; padding:8px 14px;">Remover foto de perfil</button>
+
+            <button class="btn btn-primary" id="saveProfileBtn">Salvar perfil</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <h2 style="font-size:16px;">Plano de fundo do site</h2>
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="field">
+              <label>Cor de fundo</label>
+              <div class="color-presets" id="colorPresets"></div>
+            </div>
+            <div class="field">
+              <label>Ou imagem de fundo</label>
+              <input type="file" id="inputBgImage" accept="image/*">
+              <p class="hint">A imagem cobre a tela com um leve escurecimento por cima.</p>
+            </div>
+            <button class="btn btn-secondary" id="removeBgImageBtn" style="font-size:12px; padding:8px 14px;">Remover imagem de fundo</button>
+            <button class="btn btn-primary" id="saveBgBtn">Salvar plano de fundo</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Acesso oculto ao painel admin ===== -->
+  <div id="adminAccessZone" style="position:fixed; bottom:0; right:0; width:46px; height:46px; z-index:40;"></div>
+
+<script>
+  const API_URL = "/.netlify/functions/data";
+
+  let isLoggedIn = false;
+  let adminPassword = ""; // guardada em memória só após login, nunca salva
+  let editingId = null;
+  let pendingLogo = null;
+  let pendingAvatar = null;
+  let pendingBgColor = null;
+  let pendingBgImage = null;
+
+  let siteData = null; // { profile: {...}, links: [...] }
+
+  const defaultData = {
+    profile: {
+      name: "Meu Perfil",
+      bio: "Clique nos botões abaixo para acessar minhas redes sociais.",
+      avatar: "",
+      bgColor: "#0d0f12",
+      bgImage: ""
+    },
+    links: []
+  };
+
+  function genId(){
+    return 'id-' + Math.random().toString(36).slice(2,9);
+  }
+
+  // ---------- Carregar dados do servidor ----------
+  async function loadData(){
+    try{
+      const res = await fetch(API_URL);
+      if(!res.ok) throw new Error('Falha ao carregar dados');
+      const data = await res.json();
+      siteData = {
+        profile: { ...defaultData.profile, ...(data.profile || {}) },
+        links: Array.isArray(data.links) ? data.links : []
+      };
+    } catch(err){
+      console.error(err);
+      siteData = JSON.parse(JSON.stringify(defaultData));
+    }
+    renderProfile();
+    renderLinks();
+  }
+
+  // ---------- Salvar dados no servidor ----------
+  async function saveData(){
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Password": adminPassword
+      },
+      body: JSON.stringify(siteData)
+    });
+
+    if(res.status === 401){
+      throw new Error("Sessão expirada. Faça login novamente.");
+    }
+    if(!res.ok){
+      throw new Error("Não foi possível salvar. Tente novamente.");
+    }
+    return res.json();
+  }
+
+  // ---------- Verificar senha sem alterar dados ----------
+  async function verifyPassword(password){
+    const res = await fetch(API_URL + "?verifyOnly=1", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Password": password
+      },
+      body: JSON.stringify({})
+    });
+    return res.ok;
+  }
+
+  function showSaveStatus(msg, isError){
+    const el = document.getElementById('saveStatus');
+    el.textContent = msg;
+    el.style.color = isError ? '#ff8080' : 'var(--muted)';
+    if(msg){
+      setTimeout(() => { if(el.textContent === msg) el.textContent = ''; }, 3000);
+    }
+  }
+
+  // ---------- Render público ----------
+  function renderProfile(){
+    const profile = siteData.profile;
+    document.getElementById('profileName').textContent = profile.name;
+    document.getElementById('profileBio').textContent = profile.bio;
+
+    const initialEl = document.getElementById('avatarInitial');
+    const imgEl = document.getElementById('avatarImg');
+    initialEl.textContent = (profile.name.trim()[0] || 'M').toUpperCase();
+
+    if(profile.avatar){
+      imgEl.src = profile.avatar;
+      imgEl.classList.add('show');
+      initialEl.classList.add('hide');
+    } else {
+      imgEl.classList.remove('show');
+      initialEl.classList.remove('hide');
+    }
+
+    applyBackground(profile);
+  }
+
+  function applyBackground(profile){
+    document.body.style.backgroundColor = profile.bgColor || defaultData.profile.bgColor;
+    const layer = document.getElementById('bgImageLayer');
+    if(profile.bgImage){
+      layer.style.backgroundImage = `url(${profile.bgImage})`;
+      layer.classList.add('show');
+    } else {
+      layer.style.backgroundImage = '';
+      layer.classList.remove('show');
+    }
+  }
+
+  function renderLinks(){
+    const links = siteData.links;
+    const list = document.getElementById('linksList');
+    list.innerHTML = '';
+
+    if(links.length === 0){
+      list.innerHTML = '<div class="empty-state">Nenhuma rede social adicionada ainda.</div>';
+      return;
+    }
+
+    links.forEach(link => {
+      const a = document.createElement('a');
+      a.className = 'link-card';
+      a.href = link.url || '#';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+
+      const iconHtml = link.logo
+        ? `<img src="${link.logo}" alt="${escapeHtml(link.name)}">`
+        : '🔗';
+
+      a.innerHTML = `
+        <div class="icon">${iconHtml}</div>
+        <div class="info">
+          <div class="name">${escapeHtml(link.name)}</div>
+          <div class="desc">${escapeHtml(link.desc || link.url)}</div>
+        </div>
+        <div class="arrow">→</div>
+      `;
+      list.appendChild(a);
+    });
+  }
+
+  function escapeHtml(str){
+    if(!str) return '';
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+
+  // ---------- Render admin ----------
+  function renderAdminList(){
+    const links = siteData.links;
+    const list = document.getElementById('adminList');
+    list.innerHTML = '';
+
+    if(links.length === 0){
+      list.innerHTML = '<div class="hint">Nenhuma rede cadastrada. Adicione uma abaixo.</div>';
+      return;
+    }
+
+    links.forEach(link => {
+      const item = document.createElement('div');
+      item.className = 'admin-item';
+
+      const iconHtml = link.logo
+        ? `<img src="${link.logo}" alt="">`
+        : '🔗';
+
+      item.innerHTML = `
+        <div class="icon">${iconHtml}</div>
+        <div class="meta">
+          <div class="name">${escapeHtml(link.name)}</div>
+          <div class="url">${escapeHtml(link.url)}</div>
+        </div>
+        <div class="actions">
+          <button class="icon-btn" data-action="edit" data-id="${link.id}" title="Editar">✎</button>
+          <button class="icon-btn" data-action="delete" data-id="${link.id}" title="Remover">🗑</button>
+        </div>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  // ---------- Acesso oculto ao painel ----------
+  const overlay = document.getElementById('overlay');
+
+  function openAdminPanel(){
+    overlay.classList.add('active');
+    showCorrectView();
+  }
+
+  // 1) Clicar 5 vezes seguidas no canto inferior direito da tela
+  let secretClicks = 0;
+  let secretClickTimer = null;
+  document.getElementById('adminAccessZone').addEventListener('click', () => {
+    secretClicks++;
+    clearTimeout(secretClickTimer);
+    secretClickTimer = setTimeout(() => { secretClicks = 0; }, 1500);
+    if(secretClicks >= 5){
+      secretClicks = 0;
+      openAdminPanel();
+    }
+  });
+
+  // 2) Atalho de teclado: Ctrl + Alt + A
+  document.addEventListener('keydown', (e) => {
+    if(e.ctrlKey && e.altKey && e.key.toLowerCase() === 'a'){
+      e.preventDefault();
+      openAdminPanel();
+    }
+  });
+
+  document.getElementById('closeOverlay').addEventListener('click', () => {
+    overlay.classList.remove('active');
+  });
+  overlay.addEventListener('click', (e) => {
+    if(e.target === overlay) overlay.classList.remove('active');
+  });
+
+  function showCorrectView(){
+    if(isLoggedIn){
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('dashboardView').style.display = 'block';
+      renderAdminList();
+      const profile = siteData.profile;
+      document.getElementById('profileNameInput').value = profile.name;
+      document.getElementById('profileBioInput').value = profile.bio;
+      pendingAvatar = null;
+      pendingBgColor = null;
+      pendingBgImage = null;
+      document.getElementById('inputAvatar').value = '';
+      document.getElementById('inputBgImage').value = '';
+      renderAvatarMiniPreview(profile);
+      renderColorPresets(profile);
+    } else {
+      document.getElementById('loginView').style.display = 'block';
+      document.getElementById('dashboardView').style.display = 'none';
+    }
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', async () => {
+    const val = document.getElementById('passwordInput').value;
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.textContent = 'Verificando...';
+
+    try{
+      const ok = await verifyPassword(val);
+      if(ok){
+        adminPassword = val;
+        isLoggedIn = true;
+        document.getElementById('loginError').classList.remove('show');
+        document.getElementById('passwordInput').value = '';
+        showCorrectView();
+      } else {
+        document.getElementById('loginError').classList.add('show');
+      }
+    } catch(err){
+      document.getElementById('loginError').classList.add('show');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entrar';
+    }
+  });
+
+  document.getElementById('passwordInput').addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') document.getElementById('loginBtn').click();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    isLoggedIn = false;
+    adminPassword = "";
+    overlay.classList.remove('active');
+  });
+
+  // ---------- Logo upload ----------
+  document.getElementById('inputLogo').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      pendingLogo = ev.target.result;
+      document.getElementById('logoPreview').innerHTML = `<img src="${pendingLogo}" alt="">`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // ---------- Adicionar / editar link ----------
+  document.getElementById('saveLinkBtn').addEventListener('click', async () => {
+    const name = document.getElementById('inputName').value.trim();
+    const url = document.getElementById('inputUrl').value.trim();
+    const desc = document.getElementById('inputDesc').value.trim();
+
+    if(!name || !url){
+      alert('Preencha pelo menos o nome e o link da rede social.');
+      return;
+    }
+
+    const btn = document.getElementById('saveLinkBtn');
+    const wasEditing = !!editingId;
+
+    if(editingId){
+      siteData.links = siteData.links.map(l => {
+        if(l.id === editingId){
+          return {
+            ...l,
+            name, url, desc,
+            logo: pendingLogo !== null ? pendingLogo : l.logo
+          };
+        }
+        return l;
+      });
+    } else {
+      siteData.links.push({
+        id: genId(),
+        name, url, desc,
+        logo: pendingLogo || ''
+      });
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+    try{
+      await saveData();
+      resetForm();
+      renderAdminList();
+      renderLinks();
+      showSaveStatus('Alterações salvas ✓', false);
+    } catch(err){
+      alert(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = wasEditing ? 'Salvar alterações' : 'Adicionar';
+    }
+  });
+
+  document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+  function resetForm(){
+    editingId = null;
+    pendingLogo = null;
+    document.getElementById('inputName').value = '';
+    document.getElementById('inputUrl').value = '';
+    document.getElementById('inputDesc').value = '';
+    document.getElementById('inputLogo').value = '';
+    document.getElementById('logoPreview').innerHTML = '🔗';
+    document.getElementById('formTitle').textContent = 'Adicionar rede social';
+    document.getElementById('saveLinkBtn').textContent = 'Adicionar';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+  }
+
+  // ---------- Editar / remover via lista admin ----------
+  document.getElementById('adminList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.icon-btn');
+    if(!btn) return;
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+
+    if(action === 'delete'){
+      if(confirm('Remover esta rede social?')){
+        const backup = siteData.links;
+        siteData.links = siteData.links.filter(l => l.id !== id);
+        try{
+          await saveData();
+          renderAdminList();
+          renderLinks();
+          showSaveStatus('Alterações salvas ✓', false);
+        } catch(err){
+          siteData.links = backup;
+          alert(err.message);
+        }
+      }
+    }
+
+    if(action === 'edit'){
+      const link = siteData.links.find(l => l.id === id);
+      if(!link) return;
+      editingId = id;
+      pendingLogo = null;
+      document.getElementById('inputName').value = link.name;
+      document.getElementById('inputUrl').value = link.url;
+      document.getElementById('inputDesc').value = link.desc || '';
+      document.getElementById('logoPreview').innerHTML = link.logo ? `<img src="${link.logo}" alt="">` : '🔗';
+      document.getElementById('formTitle').textContent = 'Editar rede social';
+      document.getElementById('saveLinkBtn').textContent = 'Salvar alterações';
+      document.getElementById('cancelEditBtn').style.display = 'block';
+      document.querySelector('.panel').scrollTo(0,0);
+    }
+  });
+
+  // ---------- Perfil: foto e nome/bio ----------
+  function renderAvatarMiniPreview(profile){
+    const imgEl = document.getElementById('avatarMiniImg');
+    const spanEl = document.getElementById('avatarMiniInitial');
+    const avatarToShow = pendingAvatar !== null ? pendingAvatar : profile.avatar;
+
+    spanEl.textContent = (document.getElementById('profileNameInput').value.trim()[0] || profile.name.trim()[0] || 'M').toUpperCase();
+
+    if(avatarToShow){
+      imgEl.src = avatarToShow;
+      imgEl.classList.add('show');
+      spanEl.classList.add('hide');
+    } else {
+      imgEl.classList.remove('show');
+      spanEl.classList.remove('hide');
+    }
+  }
+
+  document.getElementById('inputAvatar').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      pendingAvatar = ev.target.result;
+      renderAvatarMiniPreview(siteData.profile);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('removeAvatarBtn').addEventListener('click', () => {
+    pendingAvatar = '';
+    document.getElementById('inputAvatar').value = '';
+    renderAvatarMiniPreview(siteData.profile);
+  });
+
+  document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+    const name = document.getElementById('profileNameInput').value.trim() || 'Meu Perfil';
+    const bio = document.getElementById('profileBioInput').value.trim();
+    const avatar = pendingAvatar !== null ? pendingAvatar : siteData.profile.avatar;
+
+    const backup = siteData.profile;
+    siteData.profile = { ...siteData.profile, name, bio, avatar };
+
+    const btn = document.getElementById('saveProfileBtn');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+    try{
+      await saveData();
+      pendingAvatar = null;
+      renderProfile();
+      showSaveStatus('Perfil atualizado ✓', false);
+    } catch(err){
+      siteData.profile = backup;
+      alert(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Salvar perfil';
+    }
+  });
+
+  // ---------- Plano de fundo ----------
+  const colorPresetOptions = [
+    '#0d0f12', '#1a1530', '#1f2937', '#2b1414',
+    '#0c2a1f', '#f4f1ea', '#202020', '#3a2a1c'
+  ];
+
+  function renderColorPresets(profile){
+    const wrap = document.getElementById('colorPresets');
+    wrap.innerHTML = '';
+    const current = pendingBgColor !== null ? pendingBgColor : profile.bgColor;
+
+    colorPresetOptions.forEach(color => {
+      const sw = document.createElement('div');
+      sw.className = 'color-swatch' + (color === current ? ' active' : '');
+      sw.style.background = color;
+      sw.title = color;
+      sw.addEventListener('click', () => {
+        pendingBgColor = color;
+        renderColorPresets(siteData.profile);
+      });
+      wrap.appendChild(sw);
+    });
+
+    const customInput = document.createElement('input');
+    customInput.type = 'color';
+    customInput.value = current;
+    customInput.style.width = '34px';
+    customInput.style.height = '30px';
+    customInput.style.border = 'none';
+    customInput.style.borderRadius = '8px';
+    customInput.style.cursor = 'pointer';
+    customInput.style.background = 'none';
+    customInput.addEventListener('input', (e) => {
+      pendingBgColor = e.target.value;
+      renderColorPresets(siteData.profile);
+    });
+    wrap.appendChild(customInput);
+  }
+
+  document.getElementById('inputBgImage').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      pendingBgImage = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('removeBgImageBtn').addEventListener('click', () => {
+    pendingBgImage = '';
+    document.getElementById('inputBgImage').value = '';
+  });
+
+  document.getElementById('saveBgBtn').addEventListener('click', async () => {
+    const bgColor = pendingBgColor !== null ? pendingBgColor : siteData.profile.bgColor;
+    const bgImage = pendingBgImage !== null ? pendingBgImage : siteData.profile.bgImage;
+
+    const backup = siteData.profile;
+    siteData.profile = { ...siteData.profile, bgColor, bgImage };
+
+    const btn = document.getElementById('saveBgBtn');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+    try{
+      await saveData();
+      pendingBgColor = null;
+      pendingBgImage = null;
+      renderProfile();
+      showSaveStatus('Plano de fundo atualizado ✓', false);
+    } catch(err){
+      siteData.profile = backup;
+      alert(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Salvar plano de fundo';
+    }
+  });
+
+  // ---------- Init ----------
+  loadData();
+</script>
+
+</body>
+</html>
